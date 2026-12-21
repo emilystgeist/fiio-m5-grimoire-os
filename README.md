@@ -2,7 +2,7 @@
 
 <p align="center">
   <img src="screenshots/home.png" width="160" alt="Home Carousel" />
-  <img src="screenshots/lock.png" width="160" alt="Pentagram Lock Screen" />
+  <img src="screenshots/lock.png?v=2" width="160" alt="Pentagram Lock Screen" />
   <img src="screenshots/playing.png" width="160" alt="Now Playing" />
   <img src="screenshots/launcher.png" width="160" alt="Grimoire Launcher" />
 </p>
