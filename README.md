@@ -35,7 +35,7 @@ A non-destructive custom UI theme, `LD_PRELOAD` Home-carousel launcher hook, and
 2. **Upload to Last.fm:** Submit `.scrobbler.log` using any of these working methods:
    - **Included ADB/File Uploader (`scripts/upload_scrobbles.py`):** Run `python3 scripts/upload_scrobbles.py` to pull `/mnt/sd_0/.scrobbler.log` over ADB (or pass a path on your microSD card) and submit directly via Last.fm API 2.0.
    - **[Scrubbler 2](https://github.com/Scrubbler-Dev/Scrubbler-2):** Actively maintained cross-platform desktop app (`linux-x64`, `win-x64`, `osx-x64`) with plugin support for importing Rockbox `.scrobbler.log` files.
-   - **[QTScrobbler](https://sourceforge.net):** Classic cross-platform desktop uploader for Rockbox `.scrobbler.log` files.
+   - **[QTScrobbler](https://qtscrob.sourceforge.net/):** Classic cross-platform desktop uploader for Rockbox `.scrobbler.log` files.
 
 ## Building & Deploying
 1. Cross-compile all MIPS binaries using `mipsel-rockbox-linux-gnu-gcc` (or any MIPS32 little-endian glibc toolchain):
