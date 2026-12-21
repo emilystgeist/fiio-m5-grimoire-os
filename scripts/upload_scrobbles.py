@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Upload a Rockbox-format .scrobbler.log file from the FiiO M5 to ListenBrainz
-(using 'single' listens so ListenBrainz's Connect Services relay forwards them to Last.fm).
+Upload a Rockbox-format .scrobbler.log file from the FiiO M5 to ListenBrainz.
 
 Usage:
-  python3 scripts/upload_scrobbles.py                  # pulls /mnt/sd_0/.scrobbler.log over ADB
-  python3 scripts/upload_scrobbles.py /path/to/.scrobbler.log
+  python3 scripts/upload_scrobbles.py                   # pulls & submits /mnt/sd_0/.scrobbler.log over ADB
+  python3 scripts/upload_scrobbles.py --clear           # pulls, submits, and clears /mnt/sd_0/.scrobbler.log
+  python3 scripts/upload_scrobbles.py /path/to/.scrobbler.log [--clear]
 """
 import json, os, subprocess, sys, time, urllib.parse, urllib.request
 
@@ -23,8 +23,12 @@ def get_token():
     return tok
 
 def main():
-    log_file = sys.argv[1] if len(sys.argv) > 1 else "/tmp/m5_scrobbler.log"
-    if len(sys.argv) <= 1:
+    args = [a for a in sys.argv[1:] if a != "--clear"]
+    do_clear = "--clear" in sys.argv[1:]
+    from_adb = len(args) == 0
+    log_file = "/tmp/m5_scrobbler.log" if from_adb else args[0]
+
+    if from_adb:
         subprocess.run(["adb", "pull", "/mnt/sd_0/.scrobbler.log", log_file], check=True)
 
     listens = []
@@ -69,7 +73,15 @@ def main():
             raise RuntimeError(f"ListenBrainz API error {e.code}: {err}")
         time.sleep(0.25)
 
-    print(f"Done! {sent} listens submitted to ListenBrainz (and queued for Last.fm relay).")
+    print(f"Done! {sent} listens submitted to ListenBrainz.")
+
+    if do_clear and sent == len(listens):
+        if from_adb:
+            subprocess.run(["adb", "shell", "rm -f /mnt/sd_0/.scrobbler.log"], check=True)
+            print("Cleared /mnt/sd_0/.scrobbler.log on FiiO M5.")
+        else:
+            os.remove(log_file)
+            print(f"Cleared {log_file}.")
 
 if __name__ == "__main__":
     main()
