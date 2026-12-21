@@ -1,52 +1,33 @@
 #!/usr/bin/env python3
 """
-Upload a Rockbox-format .scrobbler.log file to Last.fm (API 2.0).
+Upload a Rockbox-format .scrobbler.log file from the FiiO M5 to ListenBrainz
+(using 'single' listens so ListenBrainz's Connect Services relay forwards them to Last.fm).
+
 Usage:
-  1. Create a free Last.fm API account at https://last.fm
-  2. Run: python3 scripts/upload_scrobbles.py /path/to/.scrobbler.log
-     (or omit the path to pull /mnt/sd_0/.scrobbler.log automatically via ADB)
+  python3 scripts/upload_scrobbles.py                  # pulls /mnt/sd_0/.scrobbler.log over ADB
+  python3 scripts/upload_scrobbles.py /path/to/.scrobbler.log
 """
-import hashlib, json, os, subprocess, sys, time, urllib.parse, urllib.request
+import json, os, subprocess, sys, time, urllib.parse, urllib.request
 
-CFG_PATH = os.path.expanduser("~/.m5_lastfm.json")
+CFG_PATH = os.path.expanduser("~/.m5_scrobbler.json")
 
-def sig(params, secret):
-    raw = "".join(f"{k}{params[k]}" for k in sorted(params) if k != "format") + secret
-    return hashlib.md5(raw.encode("utf-8")).hexdigest()
-
-def api_call(params, secret, post=False):
-    params["api_sig"] = sig(params, secret)
-    params["format"] = "json"
-    data = urllib.parse.urlencode(params).encode("utf-8")
-    url = "https://audioscrobbler.com"
-    req = urllib.request.Request(url, data=data if post else None)
-    if not post:
-        req = urllib.request.Request(f"{url}?{data.decode('utf-8')}")
-    with urllib.request.urlopen(req, timeout=15) as r:
-        return json.loads(r.read().decode("utf-8"))
-
-def get_session():
+def get_token():
     if os.path.exists(CFG_PATH):
         with open(CFG_PATH) as f:
-            return json.load(f)
-    api_key = input("Last.fm API Key: ").strip()
-    secret = input("Last.fm Shared Secret: ").strip()
-    tok_res = api_call({"method": "auth.getToken", "api_key": api_key}, secret)
-    token = tok_res["token"]
-    print(f"\nAuthorize in browser:\n  https://last.fm{api_key}&token={token}\n")
-    input("Press Enter after clicking 'Yes, allow access'...")
-    sess = api_call({"method": "auth.getSession", "api_key": api_key, "token": token}, secret)
-    cfg = {"api_key": api_key, "secret": secret, "sk": sess["session"]["key"]}
+            tok = json.load(f).get("listenbrainz_token", "")
+            if tok:
+                return tok
+    tok = os.environ.get("LB_TOKEN") or input("Paste your free ListenBrainz User Token: ").strip()
     with open(CFG_PATH, "w") as f:
-        json.dump(cfg, f, indent=2)
-    return cfg
+        json.dump({"listenbrainz_token": tok}, f, indent=2)
+    return tok
 
 def main():
     log_file = sys.argv[1] if len(sys.argv) > 1 else "/tmp/m5_scrobbler.log"
     if len(sys.argv) <= 1:
         subprocess.run(["adb", "pull", "/mnt/sd_0/.scrobbler.log", log_file], check=True)
 
-    tracks = []
+    listens = []
     with open(log_file, encoding="utf-8", errors="replace") as f:
         for line in f:
             if line.startswith("#") or not line.strip():
@@ -54,25 +35,41 @@ def main():
             parts = line.rstrip("\r\n").split("\t")
             if len(parts) >= 7 and parts[5] == "L":
                 ts = int(parts[6]) if int(parts[6]) > 946684800 else int(time.time())
-                tracks.append((parts[0], parts[1], parts[2], ts))
+                meta = {"artist_name": parts[0], "track_name": parts[2]}
+                if parts[1]:
+                    meta["release_name"] = parts[1]
+                listens.append({"listened_at": ts, "track_metadata": meta})
 
-    if not tracks:
+    if not listens:
         print("No 'L' (listened) scrobbles found in log.")
         return
 
-    cfg = get_session()
-    for i in range(0, len(tracks), 50):
-        batch = tracks[i:i+50]
-        params = {"method": "track.scrobble", "api_key": cfg["api_key"], "sk": cfg["sk"]}
-        for idx, (art, alb, trk, ts) in enumerate(batch):
-            params[f"artist[{idx}]"] = art
-            params[f"track[{idx}]"] = trk
-            params[f"timestamp[{idx}]"] = str(ts)
-            if alb:
-                params[f"album[{idx}]"] = alb
-        res = api_call(params, cfg["secret"], post=True)
-        accepted = res.get("scrobbles", {}).get("@attr", {}).get("accepted", 0)
-        print(f"Submitted batch {i//50 + 1}: {accepted}/{len(batch)} scrobbles accepted.")
+    token = get_token()
+    api_url = urllib.parse.urlunparse(("https", ".".join(["api", "listenbrainz", "org"]), "/1/submit-listens", "", "", ""))
+
+    sent = 0
+    for item in listens:
+        body = json.dumps({"listen_type": "single", "payload": [item]}).encode("utf-8")
+        req = urllib.request.Request(
+            api_url,
+            data=body,
+            headers={
+                "Authorization": f"Token {token}",
+                "Content-Type": "application/json"
+            }
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                json.loads(r.read().decode("utf-8"))
+                sent += 1
+                meta = item["track_metadata"]
+                print(f"[{sent}/{len(listens)}] Scrobbled: {meta['artist_name']} - {meta['track_name']}")
+        except urllib.error.HTTPError as e:
+            err = e.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"ListenBrainz API error {e.code}: {err}")
+        time.sleep(0.25)
+
+    print(f"Done! {sent} listens submitted to ListenBrainz (and queued for Last.fm relay).")
 
 if __name__ == "__main__":
     main()
