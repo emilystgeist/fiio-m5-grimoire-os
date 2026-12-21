@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
 Upload a Rockbox-format .scrobbler.log file from the FiiO M5 to ListenBrainz.
+Automatically checks mounted USB storage (/run/media, /media, /mnt) first, then ADB.
 
 Usage:
-  python3 scripts/upload_scrobbles.py                   # pulls & submits /mnt/sd_0/.scrobbler.log over ADB
-  python3 scripts/upload_scrobbles.py --clear           # pulls, submits, and clears /mnt/sd_0/.scrobbler.log
+  python3 scripts/upload_scrobbles.py [--clear]
   python3 scripts/upload_scrobbles.py /path/to/.scrobbler.log [--clear]
 """
-import json, os, subprocess, sys, time, urllib.parse, urllib.request
+import glob, json, os, subprocess, sys, time, urllib.parse, urllib.request
 
 CFG_PATH = os.path.expanduser("~/.m5_scrobbler.json")
 
@@ -22,14 +22,41 @@ def get_token():
         json.dump({"listenbrainz_token": tok}, f, indent=2)
     return tok
 
+def find_mounted_log():
+    user = os.environ.get("USER", "")
+    patterns = [
+        f"/run/media/{user}/*/.scrobbler.log",
+        "/run/media/*/*/.scrobbler.log",
+        "/media/*/.scrobbler.log",
+        "/mnt/*/.scrobbler.log",
+    ]
+    for pat in patterns:
+        matches = glob.glob(pat)
+        if matches:
+            return matches[0]
+    return None
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--clear"]
     do_clear = "--clear" in sys.argv[1:]
-    from_adb = len(args) == 0
-    log_file = "/tmp/m5_scrobbler.log" if from_adb else args[0]
+    from_adb = False
 
-    if from_adb:
-        subprocess.run(["adb", "pull", "/mnt/sd_0/.scrobbler.log", log_file], check=True)
+    if args:
+        log_file = args[0]
+    else:
+        mounted = find_mounted_log()
+        if mounted:
+            log_file = mounted
+            print(f"Found mounted log: {log_file}")
+        else:
+            from_adb = True
+            log_file = "/tmp/m5_scrobbler.log"
+            res = subprocess.run(["adb", "pull", "/mnt/sd_0/.scrobbler.log", log_file])
+            if res.returncode != 0:
+                print("\nCould not find .scrobbler.log via USB Storage or ADB.")
+                print("  - For USB Storage: set M5 USB Mode to 'Storage' and mount the SD card.")
+                print("  - For ADB Mode: tap Firmware Version 7x in About M5 and connect USB.")
+                sys.exit(1)
 
     listens = []
     with open(log_file, encoding="utf-8", errors="replace") as f:
