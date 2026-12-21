@@ -32,9 +32,10 @@ A non-destructive custom UI theme, `LD_PRELOAD` Home-carousel launcher hook, and
 `libm5launcher.so` automatically logs tracks listened to for **30+ seconds** into `/mnt/sd_0/.scrobbler.log` using the standard Rockbox **Audioscrobbler 1.1** format (`#AUDIOSCROBBLER/1.1`):
 
 1. **Inspect on Device:** Open **Apps -> Scrobble_Log** to view your total scrobble count, your 5 most recent scrobbled tracks, or clear the log after uploading.
-2. **Upload to Last.fm:** Connect your M5 in USB storage mode (or insert the microSD card) and upload `.scrobbler.log` using:
-   - **[scroblr.net](http://scroblr.net):** Web-based Rockbox `.scrobbler.log` uploader — sign in with Last.fm and upload `.scrobbler.log` directly in your browser.
-   - **[QTScrobbler](https://sourceforge.net):** Open-source desktop uploader for Rockbox `.scrobbler.log` files.
+2. **Upload to Last.fm:** Submit `.scrobbler.log` using any of these working methods:
+   - **Included ADB/File Uploader (`scripts/upload_scrobbles.py`):** Run `python3 scripts/upload_scrobbles.py` to pull `/mnt/sd_0/.scrobbler.log` over ADB (or pass a path on your microSD card) and submit directly via Last.fm API 2.0.
+   - **[Last.fm Scrubbler](https://github.com):** Open-source desktop scrobbler with native Rockbox `.scrobbler.log` file import.
+   - **[QTScrobbler](https://sourceforge.net):** Classic cross-platform desktop uploader for Rockbox `.scrobbler.log` files.
 
 ## Building & Deploying
 1. Cross-compile all MIPS binaries using `mipsel-rockbox-linux-gnu-gcc` (or any MIPS32 little-endian glibc toolchain):
