@@ -1,16 +1,19 @@
 #define _GNU_SOURCE
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <stdarg.h>
 #include <string.h>
 #include <ctype.h>
+#include <time.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <dlfcn.h>
 #include <sys/mman.h>
 #include <sys/wait.h>
+#include <sys/stat.h>
 #include <sys/cachectl.h>
 
 #define HOOK_ADDR 0x510d80UL
@@ -21,6 +24,52 @@ typedef struct {
 } ShmAudio;
 
 static ShmAudio *shm_audio = NULL;
+
+/* Last.fm Audioscrobbler 1.1 state */
+static char cur_path[512] = "";
+static char cur_artist[128] = "";
+static char cur_album[128] = "";
+static char cur_track[128] = "";
+static int  cur_tracknum = 0;
+static time_t cur_start_ts = 0;
+static uint64_t cur_frames_played = 0;
+
+static void sanitize_tsv(char *s)
+{
+    for (; *s; s++) {
+        if (*s == '\t' || *s == '\n' || *s == '\r') *s = ' ';
+    }
+}
+
+static void flush_scrobble(void)
+{
+    if (!cur_track[0] || !cur_artist[0]) return;
+    unsigned int played_sec = (unsigned int)(cur_frames_played / 44100ULL);
+    if (played_sec < 30) return; /* Audioscrobbler rule: must play >= 30s */
+
+    const char *log_path = "/mnt/sd_0/.scrobbler.log";
+    struct stat st;
+    int need_header = (stat(log_path, &st) != 0 || st.st_size == 0);
+
+    FILE *f = fopen(log_path, "a");
+    if (!f) return;
+
+    if (need_header) {
+        fprintf(f, "#AUDIOSCROBBLER/1.1\n");
+        fprintf(f, "#TZ/UNKNOWN\n");
+        fprintf(f, "#CLIENT/FiiO M5 Grimoire OS 1.0\n");
+    }
+
+    sanitize_tsv(cur_artist);
+    sanitize_tsv(cur_album);
+    sanitize_tsv(cur_track);
+
+    /* Estimate total track length >= played_sec */
+    unsigned int est_len = played_sec < 180 ? 180 : played_sec;
+    fprintf(f, "%s\t%s\t%s\t%d\t%u\tL\t%ld\n",
+            cur_artist, cur_album, cur_track, cur_tracknum, est_len, (long)cur_start_ts);
+    fclose(f);
+}
 
 static void check_track_path(const char *path)
 {
@@ -34,6 +83,21 @@ static void check_track_path(const char *path)
         strcasecmp(dot, ".ape")  != 0 && strcasecmp(dot, ".opus") != 0 &&
         strcasecmp(dot, ".wma")  != 0) return;
 
+    /* Ignore duplicate opens of the exact same file */
+    if (strcmp(path, cur_path) == 0) return;
+
+    /* Commit previous track to .scrobbler.log if >= 30s played */
+    flush_scrobble();
+
+    strncpy(cur_path, path, sizeof(cur_path) - 1);
+    cur_path[sizeof(cur_path) - 1] = '\0';
+    cur_frames_played = 0;
+    cur_start_ts = time(NULL);
+    cur_tracknum = 0;
+    cur_artist[0] = '\0';
+    cur_album[0] = '\0';
+    cur_track[0] = '\0';
+
     char tmp[512];
     strncpy(tmp, path, sizeof(tmp) - 1);
     tmp[sizeof(tmp) - 1] = '\0';
@@ -45,34 +109,52 @@ static void check_track_path(const char *path)
     char *ext = strrchr(file, '.');
     if (ext) *ext = '\0';
 
-    /* Strip leading track number like "01 - " or "01. " */
+    /* Parse optional leading track number ("01 - " or "01. ") */
     char *song = file;
     if (isdigit((unsigned char)song[0]) && isdigit((unsigned char)song[1])) {
+        cur_tracknum = atoi(song);
         char *p = song + 2;
         while (*p == ' ' || *p == '-' || *p == '.' || *p == '_') p++;
         if (*p) song = p;
     }
 
-    char out[256];
-    /* If filename already contains " - ", use it directly; otherwise prepend parent folder (Artist/Album) */
-    if (strstr(song, " - ")) {
-        snprintf(out, sizeof(out), "%s", song);
-    } else {
-        char *parent = strrchr(tmp, '/');
-        const char *artist = (parent && *(parent + 1)) ? (parent + 1) : "UNKNOWN";
-        if (strcmp(artist, "sd_0") == 0 || strcasecmp(artist, "Music") == 0)
-            snprintf(out, sizeof(out), "%s", song);
-        else
-            snprintf(out, sizeof(out), "%s - %s", artist, song);
+    /* Extract folder hierarchy: .../Artist/Album or .../Artist */
+    char *p1 = strrchr(tmp, '/');
+    const char *dir1 = (p1 && *(p1 + 1)) ? (p1 + 1) : "";
+    const char *dir2 = "";
+    if (p1 && p1 > tmp) {
+        *p1 = '\0';
+        char *p2 = strrchr(tmp, '/');
+        if (p2 && *(p2 + 1)) dir2 = p2 + 1;
     }
 
+    char *dash = strstr(song, " - ");
+    if (dash) {
+        *dash = '\0';
+        strncpy(cur_artist, song, sizeof(cur_artist) - 1);
+        strncpy(cur_track, dash + 3, sizeof(cur_track) - 1);
+        if (dir1[0] && strcmp(dir1, "sd_0") != 0 && strcasecmp(dir1, "Music") != 0)
+            strncpy(cur_album, dir1, sizeof(cur_album) - 1);
+    } else {
+        strncpy(cur_track, song, sizeof(cur_track) - 1);
+        if (dir2[0] && strcmp(dir2, "sd_0") != 0 && strcasecmp(dir2, "Music") != 0) {
+            strncpy(cur_artist, dir2, sizeof(cur_artist) - 1);
+            if (dir1[0]) strncpy(cur_album, dir1, sizeof(cur_album) - 1);
+        } else if (dir1[0] && strcmp(dir1, "sd_0") != 0 && strcasecmp(dir1, "Music") != 0) {
+            strncpy(cur_artist, dir1, sizeof(cur_artist) - 1);
+        } else {
+            strncpy(cur_artist, "Unknown Artist", sizeof(cur_artist) - 1);
+        }
+    }
+
+    char np[256];
+    snprintf(np, sizeof(np), "%s - %s", cur_artist, cur_track);
     FILE *f = fopen("/dev/shm/m5_now_playing", "w");
     if (f) {
-        fprintf(f, "%s\n", out);
+        fprintf(f, "%s\n", np);
         fclose(f);
     }
 }
-
 
 FILE *fopen(const char *pathname, const char *mode)
 {
@@ -123,6 +205,7 @@ int open64(const char *pathname, int flags, ...)
 static void tap_pcm(const void *buf, unsigned long frames)
 {
     if (!buf || frames == 0) return;
+    cur_frames_played += frames;
     if (!shm_audio) {
         int fd = open("/dev/shm/m5_audio_pcm", O_CREAT | O_RDWR, 0666);
         if (fd >= 0) {
@@ -157,6 +240,7 @@ long snd_pcm_mmap_writei(void *pcm, const void *buffer, unsigned long size)
 
 static void open_custom_launcher(void)
 {
+    flush_scrobble();
     pid_t parent = getpid();
     pid_t pid = fork();
     if (pid == 0) {
@@ -181,6 +265,7 @@ static void open_custom_launcher(void)
 __attribute__((constructor))
 static void install_m5_launcher_hook(void)
 {
+    atexit(flush_scrobble);
     uintptr_t page = HOOK_ADDR & ~0xFFFUL;
     if (mprotect((void *)page, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC) != 0)
         return;

@@ -3,7 +3,7 @@ set -e
 
 adb shell "mkdir -p /data/m5_apps/ui /mnt/sd_0/apps"
 
-for bin in libm5launcher.so m5_launcher m5_calc m5_moon m5_kaoss m5_scry; do
+for bin in libm5launcher.so m5_launcher m5_calc m5_moon m5_kaoss m5_scry m5_scrobble; do
     adb push "build/$bin" "/tmp/$bin"
     adb shell "mv /tmp/$bin /data/m5_apps/$bin && chmod +x /data/m5_apps/$bin"
 done
