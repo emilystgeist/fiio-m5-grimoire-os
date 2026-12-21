@@ -1,5 +1,18 @@
 # FiiO M5 Grimoire OS Mod
 
+<p align="center">
+  <img src="screenshots/home.png" width="160" alt="Home Carousel" />
+  <img src="screenshots/lock.png" width="160" alt="Pentagram Lock Screen" />
+  <img src="screenshots/playing.png" width="160" alt="Now Playing" />
+  <img src="screenshots/launcher.png" width="160" alt="Grimoire Launcher" />
+</p>
+<p align="center">
+  <img src="screenshots/scrying.png" width="160" alt="Scrying Orb Visualizer" />
+  <img src="screenshots/kaoss.png" width="160" alt="Kaossilator Drone Synth" />
+  <img src="screenshots/moon.png" width="160" alt="Occult Moon Clock" />
+</p>
+
+
 A non-destructive custom UI theme, `LD_PRELOAD` Home-carousel launcher hook, and native MIPS (`240x240` RGB565) homebrew app suite for the **FiiO M5** (Ingenic X1000E + AK4377 DAC).
 
 ## Features
