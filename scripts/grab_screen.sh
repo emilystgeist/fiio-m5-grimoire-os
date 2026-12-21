@@ -3,8 +3,9 @@ set -e
 NAME="${1:-screen}"
 OUT="screenshots/${NAME}.png"
 
-adb exec-out "dd if=/dev/fb0 bs=115200 count=2 2>/dev/null" > /tmp/m5_fb.raw
-YOFF=$(adb exec-out "cat /sys/class/graphics/fb0/pan 2>/dev/null" | tr -d '\r\n' | cut -d',' -f2)
+adb shell "dd if=/dev/fb0 bs=115200 count=2 of=/tmp/fb.raw 2>/dev/null; cat /sys/class/graphics/fb0/pan 2>/dev/null" > /tmp/m5_pan.txt
+adb pull /tmp/fb.raw /tmp/m5_fb.raw >/dev/null
+YOFF=$(tr -d '\r\n' < /tmp/m5_pan.txt | cut -d',' -f2)
 
 python3 - "$OUT" "${YOFF:-0}" << 'PY'
 import sys, struct
