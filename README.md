@@ -25,7 +25,7 @@ A non-destructive custom UI theme, `LD_PRELOAD` Home-carousel launcher hook, and
   - **`Drone_Synth` (`m5_kaoss`):** Kaossilator-style X/Y touch synthesizer quantized to a 2-octave D Phrygian Dominant scale with a 2-pole resonant low-pass filter, `DRONE` latch toggle, live `Vol+`/`Vol-` gain control, and direct AK4377 DAC initialization (`0x20003424` / `0x20003429`).
   - **`Moon_Clock` (`m5_moon`):** Real-time astronomical lunar phase terminator disc, illumination percentage, and Chaldean planetary hour ruler.
   - **`Calculator` (`m5_calc`):** `4x5` touchscreen calculator.
-- **Cohesive Ritual Theme:** 61-frame animated pentagram boot sequence, shutdown seal, 5 custom lock-screen watch faces, luminance-tinted Now Playing controls, and 7 unified Home icons.
+- **Cohesive Ritual Theme:** 61-frame animated pentagram boot sequence, shutdown seal, cosmic nebula digital lock screen with live RTC lunar phase rendering (`m5_lockmoon`), 4 custom analog watch faces, luminance-tinted Now Playing controls, and 7 unified Home icons.
 
 ## Last.fm Scrobbling (`.scrobbler.log`)
 

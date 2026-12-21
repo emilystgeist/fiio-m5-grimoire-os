@@ -9,6 +9,7 @@ $CC -O2 src/m5_calc.c -o build/m5_calc
 $CC -O2 src/m5_moon.c -o build/m5_moon -lm
 $CC -O2 src/m5_kaoss.c -o build/m5_kaoss -lm
 $CC -O2 src/m5_scry.c -o build/m5_scry -lm
-$CC -O2 src/m5_scrobble.c -o build/m5_scrobble
+$CC -O2 src/m5_scrobble
+$CC -O2 src/m5_lockmoon.c -o build/m5_lockmoon -lm.c -o build/m5_scrobble
 
 echo "Built all MIPS binaries in ./build/"

@@ -2,6 +2,7 @@
 source /etc/profile
 
 if [ ! -f /mnt/sd_0/boot_stock ]; then
+    [ -x /data/m5_apps/m5_lockmoon ] && /data/m5_apps/m5_lockmoon
     [ -d /data/m5_apps/boot ] && mount --bind /data/m5_apps/boot /usr/project/res/theme/boot
     [ -d /data/m5_apps/shutdown ] && mount --bind /data/m5_apps/shutdown /usr/project/res/theme/shutdown
     [ -f /data/m5_apps/btn_home_record.png ] && mount --bind /data/m5_apps/btn_home_record.png /usr/project/res/theme/theme1/home/btn_home_record.png
