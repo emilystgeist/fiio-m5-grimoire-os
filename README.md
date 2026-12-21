@@ -33,7 +33,7 @@ A non-destructive custom UI theme, `LD_PRELOAD` Home-carousel launcher hook, and
 
 1. **Inspect on Device:** Open **Apps -> Scrobble_Log** to view your total scrobble count, your 5 most recent scrobbled tracks, or clear the log after uploading.
 2. **Upload to Last.fm:** Connect your M5 in USB storage mode (or insert the microSD card) and upload `.scrobbler.log` using:
-   - **[OpenScrobbler](https://openscrobbler.com):** Click **Scrobble from file** and select `.scrobbler.log` directly in your browser.
+   - **[scroblr.net](http://scroblr.net):** Web-based Rockbox `.scrobbler.log` uploader — sign in with Last.fm and upload `.scrobbler.log` directly in your browser.
    - **[QTScrobbler](https://sourceforge.net):** Open-source desktop uploader for Rockbox `.scrobbler.log` files.
 
 ## Building & Deploying
