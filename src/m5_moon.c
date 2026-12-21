@@ -156,7 +156,7 @@ static void draw_moon_disc(uint16_t *fb, int cx, int cy, int r, double age)
 
             double max_x = sqrt((double)(r * r - dy * dy));
             double term_x = max_x * cos_p;
-            int lit = waxing ? (dx >= -term_x) : (dx <= term_x);
+            int lit = waxing ? (dx >= term_x) : (dx <= -term_x);
 
             uint16_t col = lit ? c_bone : c_shadow;
             /* Subtle lunar maria / craters on lit side */
