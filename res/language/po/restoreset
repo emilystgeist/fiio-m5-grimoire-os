@@ -1,0 +1,6 @@
+"is_restore_setting":"Reset to factory defaults?"
+"yes":"Yes"
+"no":"No"
+"waitting":"Proszę czekać ..."
+"restore_suc":"Successfully restored factory defaults"
+"restore_failed":"Could not restore factory defaults"
