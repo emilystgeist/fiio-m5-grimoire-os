@@ -34,7 +34,7 @@ A non-destructive custom UI theme, `LD_PRELOAD` Home-carousel launcher hook, and
 1. **Inspect on Device:** Open **Apps -> Scrobble_Log** to view your total scrobble count, your 5 most recent scrobbled tracks, or clear the log after uploading.
 2. **Upload to Last.fm:** Submit `.scrobbler.log` using any of these working methods:
    - **Included ADB/File Uploader (`scripts/upload_scrobbles.py`):** Run `python3 scripts/upload_scrobbles.py` to pull `/mnt/sd_0/.scrobbler.log` over ADB (or pass a path on your microSD card) and submit directly via Last.fm API 2.0.
-   - **[Last.fm Scrubbler](https://github.com):** Open-source desktop scrobbler with native Rockbox `.scrobbler.log` file import.
+   - **[Scrubbler 2](https://github.com/Scrubbler-Dev/Scrubbler-2):** Actively maintained cross-platform desktop app (`linux-x64`, `win-x64`, `osx-x64`) with plugin support for importing Rockbox `.scrobbler.log` files.
    - **[QTScrobbler](https://sourceforge.net):** Classic cross-platform desktop uploader for Rockbox `.scrobbler.log` files.
 
 ## Building & Deploying
